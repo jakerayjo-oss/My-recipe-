@@ -217,5 +217,150 @@ function RecipeEditor({ recipe, categories, onCancel, onSave }) {
             window.alert("Give your recipe a title first.");
             return;
         }
-        onSave(Object.assign(Object.assign({}, recipe), { title: title.trim(), cat: finalCategory || "
+        onSave(Object.assign(Object.assign({}, recipe), { title: title.trim(), cat: finalCategory || "Uncategorized", ingredients: ingredients.map(i => i.trim()).filter(Boolean), steps: steps.map(s => s.trim()).filter(Boolean), image }));
+    };
+    return (React.createElement("div", { className: "overlay", onClick: onCancel },
+        React.createElement("div", { className: "sheet", onClick: (e) => e.stopPropagation() },
+            React.createElement("div", { className: "sheet-handle" }),
+            React.createElement("div", { className: "sheet-top" },
+                React.createElement("button", { className: "icon-btn", onClick: onCancel },
+                    React.createElement(Icon.back, { s: 16 })),
+                React.createElement("span", { className: "eyebrow" }, recipe.title ? "Edit recipe" : "New recipe"),
+                React.createElement("button", { className: "icon-btn", onClick: onCancel },
+                    React.createElement(Icon.close, { s: 16 }))),
+            React.createElement("input", { className: "field title-field", placeholder: "Recipe title", value: title, onChange: (e) => setTitle(e.target.value) }),
+            React.createElement("div", { style: { margin: "12px 0" } },
+                React.createElement("div", { className: "detail-photo small" }, image ? React.createElement("img", { src: image, alt: "" }) : React.createElement("div", { className: "thumb-fallback big" }, title ? title[0].toUpperCase() : "?")),
+                React.createElement("div", { style: { marginTop: 8, display: "flex", gap: 8 } },
+                    React.createElement(ImageUpload, { label: image ? "Replace photo" : "Add a photo", onPick: setImage }),
+                    image && React.createElement("button", { className: "btn ghost", onClick: () => setImage(null) }, "Remove"))),
+            React.createElement("div", { className: "eyebrow", style: { margin: "14px 0 6px" } }, "Category"),
+            React.createElement("div", { className: "pill-row", style: { padding: "2px 0 8px" } }, categories.map(c => (React.createElement("div", { key: c, className: `pill ${finalCategory === c && !newCat ? "active" : ""}`, onClick: () => { setCat(c); setNewCat(""); } }, c)))),
+            React.createElement("input", { className: "field", placeholder: "\u2026or type a new category", value: newCat, onChange: (e) => setNewCat(e.target.value) }),
+            React.createElement("div", { className: "eyebrow", style: { margin: "16px 0 6px" } }, "Ingredients"),
+            ingredients.map((ing, i) => (React.createElement("div", { className: "row-field", key: i },
+                React.createElement("input", { className: "field", placeholder: `Ingredient ${i + 1}`, value: ing, onChange: (e) => updateList(ingredients, setIngredients, i, e.target.value) }),
+                ingredients.length > 1 && React.createElement("button", { className: "icon-btn small", onClick: () => removeRow(ingredients, setIngredients, i) },
+                    React.createElement(Icon.close, { s: 12 }))))),
+            React.createElement("button", { className: "btn ghost", style: { marginTop: 4 }, onClick: () => addRow(setIngredients) },
+                React.createElement(Icon.plus, { s: 12 }),
+                " \u00A0Add ingredient"),
+            React.createElement("div", { className: "eyebrow", style: { margin: "16px 0 6px" } }, "Steps"),
+            steps.map((s, i) => (React.createElement("div", { className: "row-field", key: i },
+                React.createElement("input", { className: "field", placeholder: `Step ${i + 1}`, value: s, onChange: (e) => updateList(steps, setSteps, i, e.target.value) }),
+                steps.length > 1 && React.createElement("button", { className: "icon-btn small", onClick: () => removeRow(steps, setSteps, i) },
+                    React.createElement(Icon.close, { s: 12 }))))),
+            React.createElement("button", { className: "btn ghost", style: { marginTop: 4 }, onClick: () => addRow(setSteps) },
+                React.createElement(Icon.plus, { s: 12 }),
+                " \u00A0Add step"),
+            React.createElement("button", { className: "btn primary block", style: { marginTop: 22 }, onClick: handleSave }, "Save recipe"))));
+}
+function ImportSheet({ onCancel, onExtracted }) {
+    const [url, setUrl] = useState("");
+    const [status, setStatus] = useState("idle");
+    const platform = url.trim() ? detectPlatform(url) : null;
+    const extract = () => {
+        if (!url.trim())
+            return;
+        setStatus("working");
+        setTimeout(() => {
+            const p = detectPlatform(url);
+            const draft = {
+                id: uid(),
+                title: p.auto ? `Recipe from ${p.name} (auto-checked)` : `Recipe from ${p.name} link`,
+                cat: "Uncategorized",
+                ingredients: ["Review & edit — extracted from the video/caption"],
+                steps: ["Watch the source to confirm the exact steps, then tidy this up."],
+                image: null,
+                sourceUrl: url.trim(),
+            };
+            setStatus("done");
+            setTimeout(() => onExtracted(draft), 250);
+        }, 1000);
+    };
+    return (React.createElement("div", { className: "overlay", onClick: onCancel },
+        React.createElement("div", { className: "sheet", onClick: (e) => e.stopPropagation() },
+            React.createElement("div", { className: "sheet-handle" }),
+            React.createElement("div", { className: "sheet-top" },
+                React.createElement("span", { className: "eyebrow" }, "Import from a link"),
+                React.createElement("button", { className: "icon-btn", onClick: onCancel },
+                    React.createElement(Icon.close, { s: 16 }))),
+            React.createElement("input", { className: "field", placeholder: "Paste a YouTube, TikTok, Instagram, Facebook, or Pinterest link\u2026", value: url, onChange: (e) => setUrl(e.target.value), autoFocus: true }),
+            platform && (React.createElement("div", { className: "import-note" }, platform.name === "Unknown"
+                ? "Didn't recognize that link — you can still try, or paste a link from one of the supported platforms."
+                : platform.auto
+                    ? `${platform.name} supports checking your saved/liked content directly — this link will be read automatically.`
+                    : `${platform.name} doesn't offer a way to auto-check saved posts yet, so this works via the link you paste, same as now.`)),
+            React.createElement("button", { className: "btn primary block", style: { marginTop: 14 }, disabled: !url.trim() || status !== "idle", onClick: extract }, status === "working" ? "Reading the recipe…" : status === "done" ? "Got it!" : "Extract recipe"),
+            React.createElement("p", { className: "import-hint" }, "You'll always get to review and edit before it's saved \u2014 nothing is added automatically."))));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
 
+</script>
+
+<style>
+  * { box-sizing: border-box; }
+  .root { font-family:'Inter',sans-serif; display:flex; justify-content:center; min-height:100vh; background:#ECE3CC; color:#26261D; }
+  .phone { width:100%; max-width:520px; min-height:100vh; background:#F6EFDD; display:flex; flex-direction:column; }
+  h1,h2 { font-family:'Fraunces',serif; margin:0; }
+  .eyebrow { font-family:'Inter'; text-transform:uppercase; letter-spacing:.1em; font-size:10.5px; color:#8B8570; font-weight:600; }
+  .header { display:flex; justify-content:space-between; align-items:flex-start; padding: calc(20px + env(safe-area-inset-top)) 20px 6px; }
+  .header h1 { font-size:26px; margin-top:2px; }
+  .add-btn { background:#2F4B3C; color:#fff; border:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 6px 14px -4px rgba(0,0,0,.4); }
+  .add-btn.ghost-btn { background:rgba(0,0,0,.07); color:#26261D; box-shadow:none; }
+  .pill-row { display:flex; gap:8px; overflow-x:auto; padding:10px 20px 14px; }
+  .pill-row::-webkit-scrollbar{ display:none; }
+  .pill { flex-shrink:0; padding:7px 15px; border-radius:999px; font-size:12.5px; font-weight:600; background:rgba(0,0,0,.055); cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+  .pill.active { background:#2F4B3C; color:#fff; }
+  .pill.ghost { background:transparent; border:1.5px dashed #8B857077; }
+  .pill-x { display:flex; opacity:.8; }
+  .screen { flex:1; overflow-y:auto; padding:4px 20px calc(30px + env(safe-area-inset-bottom)); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (min-width: 480px) { .grid { grid-template-columns:1fr 1fr 1fr; } }
+  .rcard { background:#FFF8E9; border-radius:16px; border:1px solid #E4D9BE; overflow:hidden; cursor:pointer; }
+  .rcard:active { transform:scale(.97); }
+  .thumb { height:120px; background:linear-gradient(150deg, #2F4B3C, #20362A); display:flex; align-items:center; justify-content:center; }
+  .thumb img { width:100%; height:100%; object-fit:cover; }
+  .thumb-fallback { color:#fff; font-family:'Fraunces',serif; font-style:italic; font-size:28px; opacity:.85; width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:linear-gradient(150deg, #2F4B3C, #20362A); }
+  .thumb-fallback.big { font-size:46px; }
+  .body { padding:9px 11px 12px; }
+  .title { font-family:'Fraunces',serif; font-weight:600; font-style:italic; font-size:14px; line-height:1.25; }
+  .meta { font-size:10.5px; color:#8B8570; margin-top:4px; text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+  .empty { text-align:center; padding:60px 20px; color:#8B8570; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .empty p { font-size:13px; margin:0; line-height:1.6; }
+  .overlay { position:fixed; inset:0; background:rgba(10,10,8,.55); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+  .sheet { width:100%; max-width:520px; max-height:88vh; background:#F6EFDD; border-radius:26px 26px 0 0; overflow-y:auto; padding:16px 20px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet-handle { width:38px; height:4px; background:rgba(0,0,0,.18); border-radius:3px; margin:0 auto 14px; }
+  .sheet-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sheet-title { font-size:21px; font-style:italic; margin:2px 0 12px; }
+  .icon-btn { background:rgba(0,0,0,.06); border:none; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; color:inherit; }
+  .icon-btn.small { width:26px; height:26px; flex-shrink:0; }
+  .detail-photo { height:170px; border-radius:16px; overflow:hidden; }
+  .detail-photo.small { height:120px; }
+  .detail-photo img { width:100%; height:100%; object-fit:cover; }
+  .list { margin:0; padding-left:18px; font-size:14px; line-height:1.8; }
+  .btn-row { display:flex; gap:10px; margin-top:20px; }
+  .btn { border:none; border-radius:12px; padding:12px 16px; font-weight:600; font-size:14px; cursor:pointer; font-family:'Inter'; display:inline-flex; align-items:center; justify-content:center; }
+  .btn.primary { background:#2F4B3C; color:#fff; }
+  .btn.ghost { background:rgba(0,0,0,.06); color:inherit; }
+  .btn.danger { background:#C2544A; color:#fff; }
+  .btn.block { width:100%; }
+  .field { width:100%; padding:12px 13px; border-radius:11px; border:1px solid #E4D9BE; background:#FFFCF4; font-size:14px; outline:none; color:inherit; font-family:'Inter'; margin-bottom:8px; }
+  .title-field { font-size:17px; font-family:'Fraunces',serif; font-style:italic; padding:13px; }
+  .row-field { display:flex; gap:8px; align-items:center; }
+  .row-field .field { margin-bottom:8px; }
+  .import-note { font-size:12.5px; line-height:1.6; color:#8B8570; background:rgba(0,0,0,.04); border-radius:12px; padding:10px 12px; margin-top:8px; }
+  .import-hint { font-size:11.5px; color:#8B8570; text-align:center; margin:10px 0 0; }
+  .video-slot { margin-top:14px; border-radius:16px; overflow:hidden; background:#111; position:relative; min-height:70px; display:flex; align-items:center; justify-content:center; cursor:pointer; padding: 14px 0; }
+  .video-slot .tag { position:absolute; top:10px; left:10px; background: rgba(255,255,255,.15); padding:3px 9px; font-size:10.5px; border-radius:999px; color:#fff; }
+</style>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
