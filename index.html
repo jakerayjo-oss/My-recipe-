@@ -20,6 +20,25 @@
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&family=Inter:wght@400;500;600;700&display=swap');
 </style>
 
+<script>
+  function showAppError(msg) {
+    var attach = function () {
+      var el = document.getElementById('debug-error');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'debug-error';
+        el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#C2544A;color:#fff;padding:10px 14px;font-size:12px;font-family:monospace;z-index:99999;white-space:pre-wrap;word-break:break-word;';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+    };
+    if (document.body) attach();
+    else document.addEventListener('DOMContentLoaded', attach);
+  }
+  window.addEventListener('error', function (e) {
+    showAppError('App error: ' + e.message + ' (' + (e.filename || 'inline') + ':' + e.lineno + ')');
+  });
+</script>
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 </head>
@@ -396,4 +415,3 @@ ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(
 </script>
 </body>
 </html>
-
